@@ -1,154 +1,219 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Copy, RefreshCw } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-interface ActiveNumber {
-  id: string;
-  service: string;
-  number: string;
-  expiresIn: number;
-  otp: string | null;
-  status: "waiting" | "received";
-}
-
-const mockActiveNumbers: ActiveNumber[] = [
-  {
-    id: "1",
-    service: "Google",
-    number: "+1 (555) 123-4567",
-    expiresIn: 580,
-    otp: "847392",
-    status: "received",
-  },
-  {
-    id: "2",
-    service: "WhatsApp",
-    number: "+1 (555) 987-6543",
-    expiresIn: 420,
-    otp: null,
-    status: "waiting",
-  },
-  {
-    id: "3",
-    service: "Tinder",
-    number: "+1 (555) 246-8135",
-    expiresIn: 290,
-    otp: null,
-    status: "waiting",
-  },
-];
-
-function formatTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
-}
+import { Badge } from "@/components/ui/badge";
+import { Copy, RefreshCw, Clock } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { authService } from "@/services/authService";
+import { numberService } from "@/services/numberService";
+import type { NumberRecord } from "@/services/numberService";
 
 export function ActiveNumbersTable() {
-  const [numbers, setNumbers] = useState<ActiveNumber[]>(mockActiveNumbers);
+  const [numbers, setNumbers] = useState<NumberRecord[]>([]);
+  const [timers, setTimers] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setNumbers((prev) =>
-        prev.map((num) => ({
-          ...num,
-          expiresIn: Math.max(0, num.expiresIn - 1),
-        }))
-      );
-    }, 1000);
-
-    return () => clearInterval(timer);
+    loadNumbers();
+    const interval = setInterval(updateTimers, 1000);
+    return () => clearInterval(interval);
   }, []);
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+  const loadNumbers = async () => {
+    try {
+      const session = await authService.getSession();
+      if (!session?.user) return;
+
+      const activeNumbers = await numberService.getActiveNumbers(session.user.id);
+      setNumbers(activeNumbers);
+
+      // Initialize timers
+      const newTimers: Record<string, number> = {};
+      activeNumbers.forEach((num) => {
+        const remaining = Math.floor(
+          (new Date(num.expires_at).getTime() - Date.now()) / 1000
+        );
+        newTimers[num.id] = Math.max(0, remaining);
+      });
+      setTimers(newTimers);
+    } catch (error) {
+      console.error("Error loading numbers:", error);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const updateTimers = () => {
+    setTimers((prev) => {
+      const updated = { ...prev };
+      Object.keys(updated).forEach((id) => {
+        if (updated[id] > 0) {
+          updated[id] -= 1;
+        } else {
+          // Auto-expire
+          numberService.expireNumber(id).catch(console.error);
+        }
+      });
+      return updated;
+    });
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const copyToClipboard = (text: string, type: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied!",
+      description: `${type} copied to clipboard.`,
+    });
+  };
+
+  const handleRefresh = async (numberId: string) => {
+    try {
+      // Simulate OTP arrival (in real app, this would check server)
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      await numberService.updateOTP(numberId, otp);
+      await loadNumbers();
+      
+      toast({
+        title: "OTP received!",
+        description: "Check your active numbers table.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to refresh. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Active Numbers</CardTitle>
+          <CardDescription>Loading your active numbers...</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Active Numbers</CardTitle>
-        <CardDescription>Your currently active virtual numbers waiting for OTP</CardDescription>
+        <CardDescription>
+          Your purchased numbers will appear here with countdown timers
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Service</TableHead>
-              <TableHead>Phone Number</TableHead>
-              <TableHead>Time Remaining</TableHead>
-              <TableHead>OTP Code</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {numbers.map((num) => (
-              <TableRow key={num.id}>
-                <TableCell className="font-medium">{num.service}</TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm">{num.number}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(num.number)}
-                      className="h-6 w-6 p-0"
-                    >
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span
-                    className={cn(
-                      "font-mono text-sm font-semibold",
-                      num.expiresIn < 60 ? "text-red-600" : "text-foreground"
-                    )}
-                  >
-                    {formatTime(num.expiresIn)}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  {num.otp ? (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="default" className="font-mono text-base px-3 py-1">
-                        {num.otp}
-                      </Badge>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copyToClipboard(num.otp!)}
-                        className="h-6 w-6 p-0"
-                      >
-                        <Copy className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <Badge variant="secondary" className="text-xs">
-                      Waiting...
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Button variant="outline" size="sm">
-                    <RefreshCw className="h-3 w-3 mr-1" />
-                    Refresh
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        {numbers.length > 0 ? (
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Phone Number</TableHead>
+                  <TableHead>Service</TableHead>
+                  <TableHead>Time Remaining</TableHead>
+                  <TableHead>OTP Code</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {numbers.map((number) => {
+                  const remaining = timers[number.id] || 0;
+                  const isExpiringSoon = remaining < 60;
 
-        {numbers.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-foreground/60">No active numbers. Get a number from the services above.</p>
+                  return (
+                    <TableRow key={number.id}>
+                      <TableCell className="font-mono">
+                        <div className="flex items-center gap-2">
+                          <span>{number.phone_number}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              copyToClipboard(number.phone_number, "Phone number")
+                            }
+                          >
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{number.service}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Clock
+                            className={`h-4 w-4 ${
+                              isExpiringSoon ? "text-destructive" : "text-primary"
+                            }`}
+                          />
+                          <span
+                            className={`font-mono ${
+                              isExpiringSoon ? "text-destructive font-semibold" : ""
+                            }`}
+                          >
+                            {formatTime(remaining)}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {number.otp ? (
+                          <div className="flex items-center gap-2">
+                            <code className="px-2 py-1 bg-muted rounded font-mono font-semibold text-lg">
+                              {number.otp}
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyToClipboard(number.otp!, "OTP")}
+                            >
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-foreground/40">Waiting...</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRefresh(number.id)}
+                          disabled={!!number.otp}
+                        >
+                          <RefreshCw className="h-3 w-3 mr-1" />
+                          Refresh
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        ) : (
+          <div className="text-center py-12 text-foreground/60">
+            <p>No active numbers yet.</p>
+            <p className="text-sm mt-2">Purchase a number from the services above.</p>
           </div>
         )}
       </CardContent>
