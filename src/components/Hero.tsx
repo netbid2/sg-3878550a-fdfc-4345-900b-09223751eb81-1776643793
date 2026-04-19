@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, MessageSquare, Shield } from "lucide-react";
+import { CheckCircle2, MessageSquare, Shield, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
 export function Hero() {
   return (
-    <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+    <section className="relative py-20 md:py-32 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto space-y-8">
           <Badge variant="outline" className="border-primary/20 text-primary">
@@ -20,9 +21,12 @@ export function Hero() {
             Receive SMS verification codes instantly. Perfect for Google, WhatsApp, Tinder, and 100+ other services. Fast, reliable, and affordable.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-            <Button size="lg" className="bg-primary hover:bg-primary/90 text-base px-8">
-              Get Started Now
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Button size="lg" className="text-base px-8" asChild>
+              <Link href="/dashboard">
+                Get Started
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
             </Button>
             <Button size="lg" variant="outline" className="text-base px-8">
               View Pricing

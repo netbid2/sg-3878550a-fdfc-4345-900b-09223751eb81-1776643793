@@ -6,25 +6,26 @@ import { MessageSquare } from "lucide-react";
 
 export function Navigation() {
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-              <MessageSquare className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold text-foreground">DaisySMS<span className="text-primary">.us</span></span>
+    <nav className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+      <div className="container">
+        <div className="flex h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <MessageSquare className="h-6 w-6 text-primary" />
+            <span className="text-xl font-bold">DaisySMS.us</span>
           </Link>
 
           <div className="flex items-center gap-6">
+            <Link href="/dashboard" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
+              Dashboard
+            </Link>
             <Link href="#pricing" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
               Pricing
             </Link>
-            <Link href="#how-it-works" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
-              How It Works
+            <Link href="#" className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors">
+              API
             </Link>
-            <Button size="sm" className="bg-primary hover:bg-primary/90">
-              Get Started
+            <Button asChild>
+              <Link href="/dashboard">Get Started</Link>
             </Button>
           </div>
         </div>
