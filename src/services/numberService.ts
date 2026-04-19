@@ -1,8 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { profileService } from "./profileService";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
 
-export type NumberRecord = Tables<"numbers">;
+export type NumberRecord = Database["public"]["Tables"]["numbers"]["Row"];
 
 export const numberService = {
   async purchaseNumber(

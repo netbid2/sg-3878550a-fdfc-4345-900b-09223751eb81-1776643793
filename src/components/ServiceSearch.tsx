@@ -38,7 +38,7 @@ export function ServiceSearch({ onPurchase }: ServiceSearchProps) {
   const handlePurchase = async (serviceName: string, price: number) => {
     setPurchasing(serviceName);
     try {
-      const session = await authService.getSession();
+      const session = await authService.getCurrentSession();
       if (!session?.user) {
         toast({
           title: "Authentication required",

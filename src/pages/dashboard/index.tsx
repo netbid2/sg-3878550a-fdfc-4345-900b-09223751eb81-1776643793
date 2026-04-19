@@ -16,7 +16,7 @@ export default function Dashboard() {
   }, []);
 
   const checkAuth = async () => {
-    const session = await authService.getSession();
+    const session = await authService.getCurrentSession();
     if (!session) {
       router.push("/");
       return;

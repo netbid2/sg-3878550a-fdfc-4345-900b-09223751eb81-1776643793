@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
 
-export type Profile = Tables<"profiles">;
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 export const profileService = {
   async getProfile(userId: string) {

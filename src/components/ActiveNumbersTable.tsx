@@ -32,7 +32,7 @@ export function ActiveNumbersTable() {
 
   const loadNumbers = async () => {
     try {
-      const session = await authService.getSession();
+      const session = await authService.getCurrentSession();
       if (!session?.user) return;
 
       const activeNumbers = await numberService.getActiveNumbers(session.user.id);

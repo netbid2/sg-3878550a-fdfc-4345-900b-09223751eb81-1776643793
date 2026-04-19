@@ -20,7 +20,7 @@ export function Navigation() {
   }, []);
 
   const checkUser = async () => {
-    const session = await authService.getSession();
+    const session = await authService.getCurrentSession();
     setUser(session?.user || null);
   };
 

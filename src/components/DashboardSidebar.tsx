@@ -28,7 +28,7 @@ export function DashboardSidebar() {
 
   const loadBalance = async () => {
     try {
-      const session = await authService.getSession();
+      const session = await authService.getCurrentSession();
       if (!session?.user) {
         router.push("/");
         return;
@@ -45,7 +45,7 @@ export function DashboardSidebar() {
 
   const handleAddFunds = async () => {
     try {
-      const session = await authService.getSession();
+      const session = await authService.getCurrentSession();
       if (!session?.user) return;
 
       // Add $10 for demo purposes

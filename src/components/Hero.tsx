@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Shield, Clock, Globe } from "lucide-react";
+import { ArrowRight, Shield, MessageSquare, CheckCircle2 } from "lucide-react";
 import { authService } from "@/services/authService";
 import { AuthModal } from "./AuthModal";
 
@@ -17,7 +17,7 @@ export function Hero() {
   }, []);
 
   const checkUser = async () => {
-    const session = await authService.getSession();
+    const session = await authService.getCurrentSession();
     setUser(session?.user || null);
   };
 
