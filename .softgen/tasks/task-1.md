@@ -1,6 +1,6 @@
 ---
 title: Landing page with hero and pricing table
-status: in_progress
+status: done
 priority: urgent
 type: feature
 tags: [landing, pricing, hero]
