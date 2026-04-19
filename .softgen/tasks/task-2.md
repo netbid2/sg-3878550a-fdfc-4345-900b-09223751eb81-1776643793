@@ -1,6 +1,6 @@
 ---
 title: User Dashboard with sidebar and active numbers
-status: in_progress
+status: done
 priority: high
 type: feature
 tags: [dashboard, sidebar, numbers]
